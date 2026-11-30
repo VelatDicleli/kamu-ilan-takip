@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}{% if aktif_meslek %}{{ aktif_meslek_label }} İlanları{% else %}Tüm İlanlar{% endif %} ({{ total }}) — Kamu İlan Özet{% endblock %}
+
+{% block content %}
+
+{# ── Meslek Alanı Filtresi ── #}
+{% if meslek_toplam > 0 %}
+<nav class="meslek-filter" aria-label="Meslek alanına göre filtrele">
+  <div class="meslek-filter-head">
+    <span class="meslek-filter-title">Meslek alanı</span>
+    {% if aktif_meslek %}
+    <a class="meslek-clear" href="/">✕ Filtreyi temizle</a>
+    {% endif %}
+  </div>
+  <div class="meslek-chips">
+    <a class="meslek-chip{% if not aktif_meslek %} meslek-chip--aktif{% endif %}"
+       href="/"
+       {% if not aktif_meslek %}aria-current="page"{% endif %}>
+      Tümü <span class="meslek-chip-count">{{ genel_toplam }}</span>
+    </a>
+    {% for f in meslek_filtreleri %}
+      {% if f.count > 0 %}
+      <a class="meslek-chip{% if f.aktif %} meslek-chip--aktif{% endif %}"
+         href="/?meslek={{ f.alan }}"
+         {% if f.aktif %}aria-current="page"{% endif %}>
+        {{ f.label }} <span class="meslek-chip-count">{{ f.count }}</span>
+      </a>
+      {% endif %}
+    {% endfor %}
+  </div>
+</nav>
+{% endif %}
+
+<div class="results-meta">
+  <span>Toplam <strong>{{ total }}</strong> ilan
+    {% if aktif_meslek %}· <strong>{{ aktif_meslek_label }}</strong> alanında{% endif %}
+    {% if total_pages > 1 %}· Sayfa {{ page }} / {{ total_pages }}{% endif %}
+    (en yeniden eskiye)
+  </span>
+  <p class="muted small">Bu sayfada yalnızca A Grubu, B Grubu ve Sözleşmeli Personel ilanlarının özetleri gösterilir.</p>
+</div>
+
+{% if items %}
+<section class="cards-list" aria-label="İlan listesi">
+  {% for ilan in items %}
+  <article class="ilan-card{% if ilan.status == 'kapandi' %} ilan-card--closed{% endif %}" id="ilan-{{ ilan.id }}">
+
+    {# ── Üst: Kurum + İlan Başlığı + Yayın Tarihi + Durum Rozeti ── #}
+    <div class="card-top">
+      <div class="card-header-left">
+        <p class="kurum-name">{{ ilan.kurum }}</p>
+        <h2 class="card-unvan">
+          <a href="/ilan/{{ ilan.id }}">{{ ilan.baslik }}</a>
+        </h2>
+        {% if ilan.yayın_tarihi %}
+        <p class="card-baslik">Yayın tarihi: {{ ilan.yayın_tarihi | tr_date }}</p>
+        {% endif %}
+        {% set alanlar = ilan.kadrolar | map(attribute="meslek_alanlari") | sum(start=[]) | unique | list %}
+        {% if alanlar %}
+        <div class="meslek-tags" aria-label="Meslek alanları">
+          {% for alan in alanlar %}
+          <a class="meslek-tag" href="/?meslek={{ alan }}">{{ alan | meslek_label }}</a>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      <div class="card-header-right">
+        {% if ilan.kategori %}
+          <span class="badge badge-kategori badge-kategori--{{ ilan.kategori }}">{{ ilan.kategori | kategori_label }}</span>
+        {% endif %}
+        {% if ilan.status == "kapandi" %}
+          <span class="badge badge-closed">Kapandı</span>
+        {% elif ilan.status == "bekliyor" %}
+          <span class="badge badge-pending">Özet hazırlanıyor</span>
+        {% elif ilan.status == "inceleme_bekliyor" %}
+          <span class="badge badge-warning">İnceleme Bekliyor</span>
+        {% elif ilan.status == "islendi" %}
+          <span class="badge badge-active">Aktif</span>
+        {% endif %}
+
+        {% if ilan.status == "islendi" and ilan.kalan_gun is not none %}
+          {% if ilan.kalan_gun <= 3 %}
+            <span class="badge badge-danger">Son {{ ilan.kalan_gun }} gün</span>
+          {% else %}
+            <span class="badge">Son başvuruya {{ ilan.kalan_gun }} gün kaldı</span>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    {# ── Başvuru Tarihleri ve Toplam Kontenjan ── #}
+    <div class="ilan-meta-bar">
+      <span>
+        <strong>Toplam:</strong>
+        {% if ilan.toplam_kontenjan is not none %}
+          {{ ilan.toplam_kontenjan }} kişi
+        {% else %}
+          Belirtilmemiş
+        {% endif %}
+      </span>
+      <span>
+        <strong>Başvuru:</strong>
+        {% if ilan.basvuru_baslangic or ilan.basvuru_bitis %}
+          {{ ilan.basvuru_baslangic | tr_date }} – {{ ilan.basvuru_bitis | tr_date }}
+        {% else %}
+          Belirtilmemiş
+        {% endif %}
+      </span>
+    </div>
+
+    {# ── İlan Düzeyi Uyarılar ── #}
+    {% if ilan.kontenjan_uyumsuz %}
+    <div class="warning-box" role="note">
+      ⚠ Kadro kontenjanlarının toplamı ilan toplamıyla eşleşmiyor — Resmî ilandan kontrol edin.
+    </div>
+    {% endif %}
+
+    {% if ilan.status == "inceleme_bekliyor" and not ilan.kontenjan_uyumsuz %}
+    <div class="warning-box" role="note">
+      ⚠ Bu ilan doğrulama bekliyor — Resmî ilandan kontrol edin.
+    </div>
+    {% endif %}
+
+    {# ── Bekliyor Durumu ── #}
+    {% if ilan.status == "bekliyor" %}
+    <div class="pending-box" role="note">
+      ⏳ Özet hazırlanıyor. Resmî ilandan kontrol edin.
+    </div>
+    {% endif %}
+
+    {# ── Kadro Kırılımı ── #}
+    {% if ilan.kadrolar %}
+    <div class="kadro-list">
+      {% for kadro in ilan.kadrolar %}
+      <div class="kadro-item">
+        <div class="kadro-header">
+          <span class="kadro-title">
+            • <strong>{{ kadro.unvan }}:</strong>
+            {% if kadro.kontenjan is not none %}{{ kadro.kontenjan }} kişi{% else %}Belirtilmemiş{% endif %}
+          </span>
+          {% if kadro.kadro_tipi %}
+          <span class="badge">{{ kadro.kadro_tipi | kadro_label }}</span>
+          {% endif %}
+        </div>
+
+        <ul class="meta-list">
+          <li class="meta-item">
+            {% if kadro.kpss_var is sameas true %}
+              <span class="icon-ok" aria-hidden="true">✓</span>
+              <span>
+                <strong>KPSS:</strong>
+                {{ kadro.kpss_puan_turu or "Var" }}
+                {% if kadro.kpss_asgari_puan is not none %} — en az {{ kadro.kpss_asgari_puan }}{% endif %}
+              </span>
+            {% elif kadro.kpss_var is sameas false %}
+              <span class="icon-no" aria-hidden="true">✗</span>
+              <span><strong>KPSS:</strong> Şartı yok</span>
+            {% else %}
+              <span><strong>KPSS:</strong> Belirtilmemiş</span>
+            {% endif %}
+          </li>
+
+          <li class="meta-item">
+            {% if kadro.yds_var is sameas true %}
+              <span class="icon-ok" aria-hidden="true">✓</span>
+              <span>
+                <strong>YDS:</strong>
+                {% if kadro.yds_asgari_puan is not none %}En az {{ kadro.yds_asgari_puan }}{% else %}Şartı var{% endif %}
+              </span>
+            {% elif kadro.yds_var is sameas false %}
+              <span class="icon-no" aria-hidden="true">✗</span>
+              <span><strong>YDS:</strong> Şartı yok</span>
+            {% else %}
+              <span><strong>YDS:</strong> Belirtilmemiş</span>
+            {% endif %}
+          </li>
+        </ul>
+
+        {% if kadro.bolumler %}
+        <div class="bolumler-wrap">
+          {% for bolum in kadro.bolumler %}
+          <span class="bolum-tag"><span aria-hidden="true">✓</span> {{ bolum }}</span>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="muted small">Bölüm şartı belirtilmemiş.</p>
+        {% endif %}
+
+        {% if kadro.bolum_belirsiz or kadro.guven == "dusuk" %}
+        <p class="warning-inline">⚠ Bu alanı resmî ilandan kontrol edin.</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% elif ilan.status == "islendi" %}
+    <div class="warning-box" role="note">
+      ⚠ Kadro bilgisi çıkarılamadı — Resmî ilandan kontrol edin.
+    </div>
+    {% endif %}
+
+    {# ── Kart Altı: Detay ve Resmî SBB Arama Notu ── #}
+    <div class="card-footer">
+      <a class="card-link" href="/ilan/{{ ilan.id }}">Detaya git →</a>
+      <span class="official-search-note">
+        <a class="card-link card-link--external" href="https://kamuilan.sbb.gov.tr/" target="_blank" rel="noopener noreferrer">
+          SBB Portalı ↗
+        </a>
+        <span class="muted small">· Resmî sitede bu bilgilerle ara: {{ ilan.kurum }} — {{ ilan.baslik }}</span>
+      </span>
+    </div>
+
+  </article>
+  {% endfor %}
+</section>
+
+{# ── Sayfalama ── #}
+{% if total_pages > 1 %}
+<nav class="pagination" aria-label="Sayfalama">
+  {% if has_prev %}
+  <a class="pagination-btn" href="/?page={{ page - 1 }}{{ meslek_query }}" aria-label="Önceki sayfa">← Önceki</a>
+  {% else %}
+  <span class="pagination-btn pagination-btn--disabled" aria-disabled="true">← Önceki</span>
+  {% endif %}
+
+  <span class="pagination-info">{{ page }} / {{ total_pages }}</span>
+
+  {% if has_next %}
+  <a class="pagination-btn" href="/?page={{ page + 1 }}{{ meslek_query }}" aria-label="Sonraki sayfa">Sonraki →</a>
+  {% else %}
+  <span class="pagination-btn pagination-btn--disabled" aria-disabled="true">Sonraki →</span>
+  {% endif %}
+</nav>
+{% endif %}
+
+{% else %}
+<div class="empty-state">
+  {% if aktif_meslek %}
+  <p><strong>{{ aktif_meslek_label }}</strong> alanında etiketlenmiş ilan bulunmuyor. <a class="card-link" href="/">Tüm ilanlara dön →</a></p>
+  {% else %}
+  <p>Şu an kayıtlı ilan bulunmuyor. Toplayıcı çalışmaya başladığında ilanlar burada görünecek.</p>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

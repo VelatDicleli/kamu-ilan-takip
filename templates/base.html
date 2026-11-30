@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Kamu İlan Özet — Güncel Kamu Personel Alım İlanları{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Cumhurbaşkanlığı Kamu İlan Portalı personel alım ilanlarının PDF açmadan okunabilen kısa ve yapılandırılmış özetleri.{% endblock %}" />
+  <link rel="stylesheet" href="/static/style.css" />
+  <script src="/static/theme.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">İçeriğe geç</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <p class="brand-title">Kamu İlan Özet</p>
+        <p class="brand-subtitle">Resmî kamu personel alımlarının hızlı ve yapılandırılmış özeti</p>
+      </a>
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Tema değiştir">
+        Tema: Otomatik
+      </button>
+    </div>
+  </header>
+
+  <main id="main-content" class="container" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Özetler ilan metninden otomatik çıkarılır. Başvurmadan önce resmî ilan metnini kontrol edin.</p>
+    </div>
+  </footer>
+</body>
+</html>

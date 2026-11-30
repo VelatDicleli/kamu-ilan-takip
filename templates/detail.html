@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}{{ ilan.baslik }} — {{ ilan.kurum }} | Kamu İlan Özet{% endblock %}
+{% block meta_description %}{{ ilan.kurum }} - {{ ilan.baslik }} alım ilanı özeti. Kadro kırılımı, KPSS/YDS şartları, başvuru tarihleri ve kabul edilen bölümler.{% endblock %}
+
+{% block content %}
+<p><a class="card-link" href="/">← Tüm ilanlara dön</a></p>
+
+<article class="detail-card{% if ilan.status == 'kapandi' %} ilan-card--closed{% endif %}">
+  <div class="card-top">
+    <div>
+      <p class="kurum-name">{{ ilan.kurum }}</p>
+      <h1 class="card-unvan">{{ ilan.baslik }}</h1>
+      {% if ilan.yayın_tarihi %}
+      <p class="card-baslik">Yayın tarihi: {{ ilan.yayın_tarihi | tr_date }}</p>
+      {% endif %}
+    </div>
+    <div class="card-header-right">
+      {% if ilan.kategori %}
+        <span class="badge badge-kategori badge-kategori--{{ ilan.kategori }}">{{ ilan.kategori | kategori_label }}</span>
+      {% endif %}
+      {% if ilan.status == "kapandi" %}
+        <span class="badge badge-closed">Kapandı</span>
+      {% elif ilan.status == "bekliyor" %}
+        <span class="badge badge-pending">Özet hazırlanıyor</span>
+      {% elif ilan.status == "inceleme_bekliyor" %}
+        <span class="badge badge-warning">İnceleme Bekliyor</span>
+      {% endif %}
+      {% if ilan.status == "islendi" and ilan.kalan_gun is not none %}
+        {% if ilan.kalan_gun <= 3 %}
+          <span class="badge badge-danger">Son {{ ilan.kalan_gun }} gün</span>
+        {% else %}
+          <span class="badge">Son başvuruya {{ ilan.kalan_gun }} gün kaldı</span>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="ilan-meta-bar">
+    <span>
+      <strong>Toplam Kontenjan:</strong>
+      {% if ilan.toplam_kontenjan is not none %}{{ ilan.toplam_kontenjan }} kişi{% else %}Belirtilmemiş{% endif %}
+    </span>
+    <span>
+      <strong>Başvuru Tarihleri:</strong>
+      {% if ilan.basvuru_baslangic or ilan.basvuru_bitis %}
+        {{ ilan.basvuru_baslangic | tr_date }} – {{ ilan.basvuru_bitis | tr_date }}
+      {% else %}
+        Belirtilmemiş
+      {% endif %}
+    </span>
+  </div>
+
+  {% if ilan.kontenjan_uyumsuz %}
+  <div class="warning-box" role="note">
+    ⚠ Kadro kontenjanlarının toplamı ilan toplamıyla eşleşmiyor — resmî ilandan kontrol edin.
+  </div>
+  {% endif %}
+
+  {% if ilan.status == "inceleme_bekliyor" and not ilan.kontenjan_uyumsuz %}
+  <div class="warning-box" role="note">
+    ⚠ Bu ilan doğrulama bekliyor — bilgileri resmî ilandan kontrol edin.
+  </div>
+  {% endif %}
+
+  {% if ilan.status == "bekliyor" %}
+  <div class="pending-box" role="note">
+    ⏳ Özet hazırlanıyor. Aşağıdaki resmî ilan bilgileriyle SBB portalından inceleyebilirsiniz.
+  </div>
+  {% endif %}
+
+  {% if ilan.kadrolar %}
+  <section>
+    <h2>Kadro Kırılımı ({{ ilan.kadrolar | length }} kadro)</h2>
+    <div class="kadro-list">
+      {% for kadro in ilan.kadrolar %}
+      <div class="kadro-item">
+        <div class="kadro-header">
+          <span class="kadro-title">
+            • <strong>{{ kadro.unvan }}:</strong>
+            {% if kadro.kontenjan is not none %}{{ kadro.kontenjan }} kişi{% else %}Belirtilmemiş{% endif %}
+          </span>
+          <span class="kadro-header-badges">
+            {% if kadro.meslek_alanlari %}
+              {% for alan in kadro.meslek_alanlari %}
+              <a class="meslek-tag" href="/?meslek={{ alan }}">{{ alan | meslek_label }}</a>
+              {% endfor %}
+            {% endif %}
+            {% if kadro.kadro_tipi %}
+            <span class="badge">{{ kadro.kadro_tipi | kadro_label }}</span>
+            {% endif %}
+          </span>
+        </div>
+
+        <ul class="meta-list">
+          <li class="meta-item">
+            {% if kadro.kpss_var is sameas true %}
+              <span class="icon-ok" aria-hidden="true">✓</span>
+              <span>
+                <strong>KPSS:</strong>
+                {{ kadro.kpss_puan_turu or "Var" }}
+                {% if kadro.kpss_asgari_puan is not none %} — en az {{ kadro.kpss_asgari_puan }}{% endif %}
+              </span>
+            {% elif kadro.kpss_var is sameas false %}
+              <span class="icon-no" aria-hidden="true">✗</span>
+              <span><strong>KPSS:</strong> Şartı yok</span>
+            {% else %}
+              <span><strong>KPSS:</strong> Belirtilmemiş</span>
+            {% endif %}
+          </li>
+          <li class="meta-item">
+            {% if kadro.yds_var is sameas true %}
+              <span class="icon-ok" aria-hidden="true">✓</span>
+              <span>
+                <strong>YDS:</strong>
+                {% if kadro.yds_asgari_puan is not none %}En az {{ kadro.yds_asgari_puan }}{% else %}Şartı var{% endif %}
+              </span>
+            {% elif kadro.yds_var is sameas false %}
+              <span class="icon-no" aria-hidden="true">✗</span>
+              <span><strong>YDS:</strong> Şartı yok</span>
+            {% else %}
+              <span><strong>YDS:</strong> Belirtilmemiş</span>
+            {% endif %}
+          </li>
+        </ul>
+
+        {% if kadro.bolumler %}
+        <div class="bolumler-wrap">
+          {% for bolum in kadro.bolumler %}
+          <span class="bolum-tag"><span aria-hidden="true">✓</span> {{ bolum }}</span>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="muted small">Bölüm şartı belirtilmemiş.</p>
+        {% endif %}
+
+        {% if kadro.bolum_belirsiz or kadro.guven == "dusuk" %}
+        <p class="warning-inline">⚠ Bu alanı resmî ilandan kontrol edin.</p>
+        {% endif %}
+
+        {% if kadro.dayanak_alintisi %}
+        <p class="quotes-box"><strong>Dayanak alıntısı:</strong> “{{ kadro.dayanak_alintisi }}”</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="card-footer">
+    <a class="btn btn-primary" href="https://kamuilan.sbb.gov.tr/" target="_blank" rel="noopener noreferrer">
+      SBB Resmî Portalını Aç ↗
+    </a>
+    <span class="muted small">
+      Resmî sitede bu bilgilerle ara: <strong>{{ ilan.kurum }}</strong> — {{ ilan.baslik }}
+    </span>
+  </div>
+</article>
+{% endblock %}

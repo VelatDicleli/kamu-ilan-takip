@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Sistem Durumu | Kamu İlan Özet{% endblock %}
+{% block meta_description %}Toplayıcı son çalışma zamanı ve veritabanı özet durumu.{% endblock %}
+
+{% block content %}
+<p><a class="card-link" href="/">← Ana sayfaya dön</a></p>
+
+<article class="detail-card">
+  <h1 class="card-unvan">Sistem Durumu</h1>
+
+  <section>
+    <h2>Son Başarılı Toplama</h2>
+    {% if last_run %}
+    <ul class="meta-list">
+      <li class="meta-item">
+        <strong>Tamamlanma Zamanı (UTC):</strong>
+        <span>{{ last_run.finished_at.strftime("%d.%m.%Y %H:%M:%S") }}</span>
+      </li>
+      <li class="meta-item">
+        <strong>Eklenen Yeni İlan:</strong>
+        <span>{{ last_run.new_count }}</span>
+      </li>
+    </ul>
+    {% else %}
+    <p class="desc-text">Henüz tamamlanmış bir toplama kaydı bulunmuyor.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>İlan Sayıları</h2>
+    <ul class="meta-list">
+      <li class="meta-item"><strong>Aktif:</strong> <span>{{ counts.get("aktif", 0) }}</span></li>
+      <li class="meta-item"><strong>Kapandı (Arşiv):</strong> <span>{{ counts.get("kapandi", 0) }}</span></li>
+      <li class="meta-item"><strong>İnceleme Bekliyor:</strong> <span>{{ counts.get("inceleme_bekliyor", 0) }}</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Son Hata Günlükleri</h2>
+    {% if recent_errors %}
+    <ul class="meta-list">
+      {% for err in recent_errors %}
+      <li class="meta-item">
+        <code>{{ err.timestamp }}</code> — <strong>{{ err.kod }}</strong> ({{ err.stage }}): {{ err.reason }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="desc-text">Kayıtlı hata yok.</p>
+    {% endif %}
+  </section>
+</article>
+{% endblock %}
