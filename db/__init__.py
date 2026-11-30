@@ -1,0 +1,1 @@
+"""Veritabanı ve kalıcılık katmanı."""
