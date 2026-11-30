@@ -1,0 +1,25 @@
+# Ortam ve gizli anahtarlar
+.env
+.env.*
+!.env.example
+
+# Yerel araç ayarları (token içerebilir)
+.claude/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Veritabanı ve ham veriler
+*.db
+*.sqlite
+*.sqlite3
+raw_data/*
+!raw_data/.gitkeep
+logs/
+scratch_scan.log
+*.log

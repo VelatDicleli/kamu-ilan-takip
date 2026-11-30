@@ -1,0 +1,32 @@
+# Kamu İlan Özet — Bağımlılıklar
+
+# --- HTTP / HTML ---
+httpx==0.28.*          # HTTP istemcisi; timeout/retry yönetimi
+beautifulsoup4==4.13.* # HTML ayrıştırma
+
+# --- PDF ---
+pdfplumber==0.11.*     # PDF metin/tablo çıkarımı
+
+# --- Veri doğrulama ---
+pydantic==2.*          # JSON şema doğrulama; FastAPI ile uyumlu
+
+# --- API ---
+fastapi==0.115.*       # REST API; Pydantic entegrasyonu yerleşik
+uvicorn[standard]==0.32.* # ASGI sunucu
+
+# --- Veritabanı ---
+sqlalchemy==2.*        # ORM; SQLite → PostgreSQL (Supabase) geçişi
+psycopg[binary]==3.*   # PostgreSQL sürücüsü (Supabase/Neon)
+
+# --- Web / Şablon ---
+jinja2==3.*            # FastAPI SSR şablonları
+
+# --- AI ---
+openai>=1.50.0         # OpenRouter OpenAI-uyumlu istemci
+
+# --- Ortam değişkeni ---
+python-dotenv==1.*     # .env yükler
+
+# --- Linting / Test ---
+ruff==0.9.*
+pytest==8.*

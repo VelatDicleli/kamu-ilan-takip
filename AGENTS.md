@@ -1,0 +1,11 @@
+# Proje kuralları
+- Dil: Python 3.12, tip ipuçları zorunlu, `ruff` ile biçimlendir.
+- Ağa çıkan her kod için zaman aşımı ve yeniden deneme olsun.
+- Testler ağa bağlanmadan fixture ile çalışmalı.
+- Model çıktısı hiçbir zaman doğrudan yayınlanmaz, önce şema doğrulamasından geçer.
+- Bilinmeyen bilgi null olur, tahmin edilmez.
+- API anahtarları sadece ortam değişkeninde tutulur.
+- LLM sağlayıcısı OpenRouter'dır. API anahtarı yalnızca `OPENROUTER_API_KEY` ortam değişkeninde tutulur; koda, repoya ve günlüklere asla yazılmaz.
+- Model adı koda sabit yazılmaz; `OPENROUTER_MODEL` ortam değişkeninden okunur.
+- Kullanıcıdan kişisel veri toplanmaz.
+- Her aşama sonunda kısa rapor ve onay iste.
