@@ -21,6 +21,7 @@ def upsert_ilan_from_extraction(
     db: Session,
     *,
     kod: str,
+    belge_anahtari: str,
     detay_url: str,
     result: ExtractionResult,
     card_kurum: str = "",
@@ -30,7 +31,10 @@ def upsert_ilan_from_extraction(
     today: date | None = None,
 ) -> Ilan:
     """
-    Çıkarım sonucunu veritabanına ekler veya günceller (kod bazında idempotent).
+    Çıkarım sonucunu veritabanına ekler veya günceller.
+
+    Idempotency `belge_anahtari` (ilan metninin SHA-256'sı) üzerindendir;
+    SBB'nin her istekte değişen `kod` parametresi kimlik olarak kullanılmaz.
 
     - needs_review=True ise ilanı 'inceleme_bekliyor' yapar, kadrolar yazılmaz.
     - Kadro kontenjanları toplam_kontenjan ile uyuşmuyorsa kontenjan_uyumsuz=True
@@ -39,10 +43,11 @@ def upsert_ilan_from_extraction(
     """
     ref_today = today or date.today()
 
-    ilan = db.scalar(select(Ilan).where(Ilan.kod == kod))
+    ilan = db.scalar(select(Ilan).where(Ilan.belge_anahtari == belge_anahtari))
     if ilan is None:
         ilan = Ilan(
             kod=kod,
+            belge_anahtari=belge_anahtari,
             detay_url=detay_url,
             kurum=card_kurum or "-",
             baslik=card_baslik or "-",
@@ -50,6 +55,8 @@ def upsert_ilan_from_extraction(
         )
         db.add(ilan)
     else:
+        # kod/detay_url her taramada değişir; son görülen değeri sakla.
+        ilan.kod = kod
         ilan.detay_url = detay_url
         ilan.updated_at = datetime.now(UTC)
 
@@ -125,6 +132,7 @@ def upsert_pending_ilan(
     db: Session,
     *,
     kod: str,
+    belge_anahtari: str,
     detay_url: str,
     card_kurum: str,
     card_baslik: str,
@@ -133,12 +141,13 @@ def upsert_pending_ilan(
 ) -> Ilan:
     """
     Henüz işlenmemiş (scraper tarafından yeni yakalanan) ilanı 'bekliyor'
-    durumunda kaydeder. Daha önce kaydedildiyse dokunmaz.
+    durumunda kaydeder. Belge anahtarı zaten kayıtlıysa dokunmaz.
     """
-    ilan = db.scalar(select(Ilan).where(Ilan.kod == kod))
+    ilan = db.scalar(select(Ilan).where(Ilan.belge_anahtari == belge_anahtari))
     if ilan is None:
         ilan = Ilan(
             kod=kod,
+            belge_anahtari=belge_anahtari,
             detay_url=detay_url,
             kurum=card_kurum,
             baslik=card_baslik,

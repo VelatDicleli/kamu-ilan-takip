@@ -118,21 +118,21 @@ class TestWebPages:
         today = date.today()
         i1 = upsert_ilan_from_extraction(
             db_session,
-            kod="web-1",
+            kod="web-1", belge_anahtari="sha256:test-web-1",
             detay_url="https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=web-1",
             result=_make_extraction(),
             yayın_tarihi=today - timedelta(days=1),
         )
         i2 = upsert_pending_ilan(
             db_session,
-            kod="web-2",
+            kod="web-2", belge_anahtari="sha256:test-web-2",
             detay_url="https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=web-2",
             card_kurum="Bekleyen Kurum",
             card_baslik="Bekleyen Personel İlanı",
         )
         i3 = upsert_ilan_from_extraction(
             db_session,
-            kod="web-3",
+            kod="web-3", belge_anahtari="sha256:test-web-3",
             detay_url="https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=web-3",
             result=_make_extraction(
                 kurum="Eski Kurum",
@@ -143,7 +143,7 @@ class TestWebPages:
         )
         i4 = upsert_ilan_from_extraction(
             db_session,
-            kod="web-4",
+            kod="web-4", belge_anahtari="sha256:test-web-4",
             detay_url="https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=web-4",
             result=_make_extraction(
                 kurum="Tutarsız Kurum",
@@ -223,6 +223,7 @@ class TestWebPages:
             upsert_pending_ilan(
                 db_session,
                 kod=f"page-test-{i}",
+                belge_anahtari=f"page-test-{i}",
                 detay_url=f"https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=pt{i}",
                 card_kurum=f"Kurum {i}",
                 card_baslik=f"İlan {i}",
@@ -249,6 +250,7 @@ class TestWebPages:
             upsert_pending_ilan(
                 db_session,
                 kod=f"page2-test-{i}",
+                belge_anahtari=f"page2-test-{i}",
                 detay_url=f"https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=p2t{i}",
                 card_kurum=f"Kurum {i}",
                 card_baslik=f"İlan {i}",
@@ -303,7 +305,7 @@ class TestWebPages:
         """Toplam kontenjan null iken 'Belirtilmemiş' yazmalı, tek başına 'kişi' görünmemeli."""
         upsert_ilan_from_extraction(
             db_session,
-            kod="web-null-kontenjan",
+            kod="web-null-kontenjan", belge_anahtari="sha256:test-web-null-kontenjan",
             detay_url="https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=nullk",
             result=_make_extraction(
                 kurum="Kontenjanı Belirsiz Kurum",
@@ -338,14 +340,14 @@ class TestWebPages:
         """Bekliyor ve inceleme_bekliyor ilanlarında yeşil 'Aktif' rozeti olmamalı."""
         upsert_pending_ilan(
             db_session,
-            kod="web-pending-only",
+            kod="web-pending-only", belge_anahtari="sha256:test-web-pending-only",
             detay_url="https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=pend",
             card_kurum="Bekleyen Kurum",
             card_baslik="Bekleyen İlan",
         )
         upsert_ilan_from_extraction(
             db_session,
-            kod="web-review-only",
+            kod="web-review-only", belge_anahtari="sha256:test-web-review-only",
             detay_url="https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=rev",
             result=ExtractionResult(
                 data=None, needs_review=True, error="Şema doğrulama hatası"
@@ -370,7 +372,7 @@ class TestWebPages:
         today = date.today()
         upsert_ilan_from_extraction(
             db_session,
-            kod="web-closed-clean",
+            kod="web-closed-clean", belge_anahtari="sha256:test-web-closed-clean",
             detay_url="https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=cc",
             result=_make_extraction(
                 kurum="Kapalı Kurum",
@@ -450,6 +452,7 @@ class TestWebPages:
             upsert_ilan_from_extraction(
                 db_session,
                 kod=f"mf-page-{i}",
+                belge_anahtari=f"mf-page-{i}",
                 detay_url=f"https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=mfp{i}",
                 result=_make_extraction(
                     kurum=f"Kurum {i}",

@@ -124,6 +124,7 @@ class TestRepository:
         ilan1 = upsert_ilan_from_extraction(
             db_session,
             kod="kod-1",
+            belge_anahtari="sha256:test-kod-1",
             detay_url="https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=kod-1",
             result=res1,
         )
@@ -158,6 +159,7 @@ class TestRepository:
         ilan2 = upsert_ilan_from_extraction(
             db_session,
             kod="kod-1",
+            belge_anahtari="sha256:test-kod-1",
             detay_url="https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=kod-1",
             result=res2,
         )
@@ -178,6 +180,7 @@ class TestRepository:
         ilan = upsert_ilan_from_extraction(
             db_session,
             kod="kod-mismatch",
+            belge_anahtari="sha256:test-kod-mismatch",
             detay_url="https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=kod-mismatch",
             result=res,
         )
@@ -191,6 +194,7 @@ class TestRepository:
         ilan = upsert_ilan_from_extraction(
             db_session,
             kod="kod-bad",
+            belge_anahtari="sha256:test-kod-bad",
             detay_url="https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=kod-bad",
             result=bad,
             card_kurum="Örnek Kurum",
@@ -204,6 +208,7 @@ class TestRepository:
         ilan = upsert_pending_ilan(
             db_session,
             kod="kod-pending",
+            belge_anahtari="sha256:test-kod-pending",
             detay_url="https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=kod-pending",
             card_kurum="Bekleyen Kurum",
             card_baslik="Bekleyen İlan",
@@ -220,6 +225,7 @@ class TestRepository:
         expired_ilan = upsert_ilan_from_extraction(
             db_session,
             kod="kod-exp",
+            belge_anahtari="sha256:test-kod-exp",
             detay_url="https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=kod-exp",
             result=expired_res,
             today=today - timedelta(days=5),
@@ -238,6 +244,7 @@ class TestApiEndpoints:
         i1 = upsert_ilan_from_extraction(
             db_session,
             kod="k1",
+            belge_anahtari="sha256:test-k1",
             detay_url="https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=k1",
             result=_make_extraction(
                 kurum="Örnek Üniversitesi",
@@ -249,6 +256,7 @@ class TestApiEndpoints:
         i2 = upsert_pending_ilan(
             db_session,
             kod="k2",
+            belge_anahtari="sha256:test-k2",
             detay_url="https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=k2",
             card_kurum="Eti Maden",
             card_baslik="Bekleyen İlan",
@@ -256,6 +264,7 @@ class TestApiEndpoints:
         i3 = upsert_ilan_from_extraction(
             db_session,
             kod="k3",
+            belge_anahtari="sha256:test-k3",
             detay_url="https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=k3",
             result=_make_extraction(
                 kurum="Eski Kurum",
@@ -378,6 +387,7 @@ class TestApiEndpoints:
             upsert_ilan_from_extraction(
                 db_session,
                 kod=f"yzl-{idx}",
+                belge_anahtari=f"sha256:test-yzl-{idx}",
                 detay_url=f"https://kamuilan.sbb.gov.tr/ilanDetay.aspx?kod=yzl-{idx}",
                 result=_make_extraction(
                     kurum=f"Kurum {idx}",

@@ -16,6 +16,7 @@ import httpx
 import pdfplumber
 
 from scraper.client import fetch_with_retry
+from scraper.identity import belge_anahtari
 
 logger = logging.getLogger(__name__)
 
@@ -26,13 +27,14 @@ EXPECTED_CONTENT_TYPE = "application/pdf"
 class RawIlan:
     """İndirilen ham ilan verisi."""
 
-    kod: str               # Benzersiz ilan kodu
-    detay_url: str         # Kaynak URL
-    pdf_bytes: bytes       # Ham PDF içeriği
-    pdf_sha256: str        # Bütünlük doğrulama hash'i
-    text: str              # pdfplumber ile çıkarılan düz metin
-    page_count: int        # PDF sayfa sayısı
-    ocr_needed: bool       # Metin çıkarılamadıysa True (taranmış PDF)
+    kod: str  # SBB'nin geçici erişim kodu (her istekte değişir)
+    detay_url: str  # Kaynak URL
+    pdf_bytes: bytes  # Ham PDF içeriği
+    pdf_sha256: str  # Bütünlük doğrulama hash'i
+    text: str  # pdfplumber ile çıkarılan düz metin
+    page_count: int  # PDF sayfa sayısı
+    ocr_needed: bool  # Metin çıkarılamadıysa True (taranmış PDF)
+    belge_anahtari: str = ""  # Kalıcı kimlik: sha256(normalize metin)
 
 
 def _extract_text(pdf_bytes: bytes) -> tuple[str, int, bool]:
@@ -51,7 +53,9 @@ def _extract_text(pdf_bytes: bytes) -> tuple[str, int, bool]:
                 text_parts.append(page_text)
 
     full_text = "\n".join(text_parts).strip()
-    ocr_needed = page_count > 0 and len(full_text) < 50  # metin çok kısaysa taranmış olabilir
+    ocr_needed = (
+        page_count > 0 and len(full_text) < 50
+    )  # metin çok kısaysa taranmış olabilir
     return full_text, page_count, ocr_needed
 
 
@@ -117,4 +121,5 @@ def download_ilan(
         text=text,
         page_count=page_count,
         ocr_needed=ocr_needed,
+        belge_anahtari=belge_anahtari(text),
     )

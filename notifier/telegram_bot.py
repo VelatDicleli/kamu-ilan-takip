@@ -24,7 +24,12 @@ from datetime import date
 
 from sqlalchemy.orm import Session
 
-from db.repository import get_ilan_status_counts, get_meslek_counts, list_ilanlar
+from db.repository import (
+    close_expired_ilanlar,
+    get_ilan_status_counts,
+    get_meslek_counts,
+    list_ilanlar,
+)
 from db.session import SessionLocal, init_db
 from extractor.meslek import MESLEK_LABELS
 from notifier.telegram import (
@@ -70,7 +75,9 @@ HELP_TEXT = (
     "/durum — durum ve meslek sayımları\n"
     "/help — bu mesaj\n\n"
     "Meslek alanları:\n"
-    + "\n".join(f"• <code>{alan}</code> — {label}" for alan, label in MESLEK_LABELS.items())
+    + "\n".join(
+        f"• <code>{alan}</code> — {label}" for alan, label in MESLEK_LABELS.items()
+    )
 )
 
 STATUS_LABELS: dict[str, str] = {
@@ -141,6 +148,8 @@ def build_reply(
     cmd, args = _parse_command(text)
     if cmd in {"start", "help", ""}:
         return HELP_TEXT
+    # Web ve API ile tutarlı: süresi geçmiş ilanlar sorgudan önce kapatılır.
+    close_expired_ilanlar(db)
     if cmd == "son":
         limit = _parse_limit(args)
         rows, _ = list_ilanlar(db, limit=limit)

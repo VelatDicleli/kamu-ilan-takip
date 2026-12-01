@@ -35,6 +35,7 @@ from notifier.error_log import log_failure
 from notifier.telegram import notify_new_ilanlar
 from scraper.client import build_client, fetch_with_retry
 from scraper.downloader import download_ilan
+from scraper.identity import belge_anahtari
 from scraper.listing import IlanCard, parse_listing_html
 from scraper.storage import RAW_DATA_DIR, save_raw_ilan
 
@@ -65,11 +66,11 @@ def _web_base_url() -> str | None:
     return os.getenv("WEB_BASE_URL", "").strip() or None
 
 
-def _existing_kods(db: Session) -> set[str]:
-    """Veritabanında zaten kayıtlı ilan kodları."""
+def _existing_belge_anahtarlari(db: Session) -> set[str]:
+    """Veritabanında zaten kayıtlı ilanların kalıcı belge anahtarları."""
     from sqlalchemy import select
 
-    return set(db.scalars(select(Ilan.kod)).all())
+    return set(db.scalars(select(Ilan.belge_anahtari)).all())
 
 
 def run_scan_once(
@@ -101,7 +102,7 @@ def run_scan_once(
     tracker = budget_tracker or DailyBudgetTracker()
 
     try:
-        existing = _existing_kods(session)
+        existing = _existing_belge_anahtarlari(session)
 
         with build_client() as http:
             resp = fetch_with_retry(http, LISTING_URL)
@@ -113,15 +114,19 @@ def run_scan_once(
             llm: OpenRouterClient | None = client
 
             for card in cards:
-                if card.kod in existing:
-                    result.atlanan += 1
-                    continue
-
                 try:
                     if llm is None:
                         llm = OpenRouterClient()
 
                     raw = download_ilan(http, card.kod, card.detay_url)
+                    # KALICI KİMLİK: SBB'nin `kod` parametresi her istekte
+                    # değiştiği için kimlik ilan metninden türetilir.
+                    anahtar = belge_anahtari(raw.text)
+
+                    if anahtar in existing:
+                        result.atlanan += 1
+                        continue
+
                     save_raw_ilan(raw, raw_data_dir)
 
                     extraction = extract_ilan(
@@ -144,12 +149,14 @@ def run_scan_once(
                     ilan = upsert_ilan_from_extraction(
                         session,
                         kod=card.kod,
+                        belge_anahtari=anahtar,
                         detay_url=card.detay_url,
                         result=extraction,
                         card_kurum=card.kurum,
                         card_baslik=card.baslik,
                         kategori=card.kategori,
                     )
+                    existing.add(anahtar)
                     result.yeni_ilanlar.append(ilan)
 
                     if extraction.needs_review:

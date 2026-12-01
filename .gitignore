@@ -23,3 +23,6 @@ raw_data/*
 logs/
 scratch_scan.log
 *.log
+
+# Migration öncesi veritabanı yedekleri (kişisel veri içerebilir)
+backups/

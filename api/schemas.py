@@ -39,6 +39,7 @@ class IlanSummary(BaseModel):
 
     id: int
     kod: str
+    belge_anahtari: str
     detay_url: str
     kurum: str
     baslik: str
