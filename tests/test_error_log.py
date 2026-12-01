@@ -10,6 +10,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from notifier.error_log import log_failure, read_failures
@@ -44,3 +46,37 @@ class TestErrorLog:
 
         entries = read_failures(log_path=log_file, limit=2)
         assert [e.kod for e in entries] == ["kod-4", "kod-3"]
+
+
+class TestLogFailureDayaniklilik:
+    """Günlük yazılamasa bile log_failure istisna fırlatmamalı (tarama durmasın)."""
+
+    def test_yazilamayan_dosya_istisna_firlatmaz(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from notifier import error_log
+
+        class _BozukYol(Path):
+            def open(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+                raise PermissionError("dosya başka süreçte açık")
+
+        hedef = tmp_path / "errors.jsonl"
+        monkeypatch.setattr(error_log, "DEFAULT_ERROR_LOG_PATH", _BozukYol(hedef))
+
+        entry = error_log.log_failure("k1", "scrape", "test nedeni")
+
+        assert entry.kod == "k1"  # kayıt döner, istisna yok
+
+    def test_yazilamayan_alt_dizin_istisna_firlatmaz(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from notifier import error_log
+
+        def _patlat(*args, **kwargs):  # type: ignore[no-untyped-def]
+            raise OSError("disk dolu")
+
+        monkeypatch.setattr(Path, "mkdir", _patlat)
+
+        entry = error_log.log_failure("k2", "extract", "neden")
+
+        assert entry.stage == "extract"

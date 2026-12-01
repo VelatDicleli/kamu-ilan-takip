@@ -103,7 +103,7 @@ Meslek alanları: `yazilim_bilisim`, `insaat`, `isletme_iktisat`, `hukuk`,
 | AI | OpenRouter (OpenAI uyumlu) |
 | Scraper | httpx + BeautifulSoup4 + pdfplumber |
 | Bildirim | Telegram Bot API |
-| Test | pytest — **202 test, ağsız** |
+| Test | pytest — **200 test, ağsız** |
 | Lint | ruff |
 
 ---
@@ -198,7 +198,7 @@ curl "https://<servis>.onrender.com/api/ilanlar?meslek=yazilim_bilisim&limit=5"
 ## 🧪 Testler
 
 ```bash
-pytest -q          # 202 test, tamamı ağsız
+pytest -q          # 200 test, tamamı ağsız
 ruff check .
 ```
 
@@ -256,7 +256,7 @@ kamu-ilan-takip/
 ├── scripts/        # Otomatik tarama, zamanlayıcı kurulumu, temizlik
 ├── templates/      # HTML şablonları
 ├── static/         # CSS ve JS
-├── tests/          # 202 ağsız test
+├── tests/          # 200 ağsız test
 └── fixtures/       # Test verileri (HTML / PDF örnekleri)
 ```
 

@@ -39,7 +39,12 @@ def log_failure(
     details: str | None = None,
     log_path: Path | None = None,
 ) -> ErrorLogEntry:
-    """Hatayı JSONL dosyasına ekler ve standart logger ile bildirir."""
+    """Hatayı JSONL dosyasına ekler ve standart logger ile bildirir.
+
+    Günlük yazımı başarısız olsa bile İSTİSNA FIRLATMAZ: hata kaydı tutamamak,
+    izlenen ilanın işlenmesini (ve dolayısıyla tüm tarama turunu) durdurmamalıdır.
+    (Örn. Windows'ta dosya başka bir süreç tarafından açıkken PermissionError.)
+    """
     target = log_path or DEFAULT_ERROR_LOG_PATH
     entry = ErrorLogEntry(
         timestamp=datetime.now(tz=UTC).isoformat(),
@@ -48,9 +53,19 @@ def log_failure(
         reason=reason,
         details=details,
     )
-    target.parent.mkdir(parents=True, exist_ok=True)
-    with target.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(asdict(entry), ensure_ascii=False) + "\n")
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(asdict(entry), ensure_ascii=False) + "\n")
+    except OSError as exc:
+        logger.error(
+            "Hata günlüğü yazılamadı (%s): %s | kod=%s | asama=%s | neden=%s",
+            target,
+            exc,
+            kod,
+            stage,
+            reason,
+        )
 
     logger.error(
         "İlan işleme hatası | kod=%s | asama=%s | neden=%s",

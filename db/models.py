@@ -36,8 +36,13 @@ class Ilan(Base):
     __tablename__ = "ilanlar"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    kod: Mapped[str] = mapped_column(
-        String(255), unique=True, index=True, nullable=False
+    # SBB'nin geçici erişim kodu — kalıcı kimlik DEĞİL (her istekte değişir).
+    # Idempotency bu alan üzerinden yapılmaz; yalnızca son görülen URL için saklanır.
+    kod: Mapped[str] = mapped_column(String(512), index=True, nullable=False)
+    # Kalıcı kimlik: sha256(normalize(ilan metni)) — "sha256:" önekli.
+    # Aynı ilan → aynı anahtar. Bkz. scraper/identity.py
+    belge_anahtari: Mapped[str] = mapped_column(
+        String(80), unique=True, index=True, nullable=False
     )
     detay_url: Mapped[str] = mapped_column(String(512), nullable=False)
 
@@ -140,9 +145,7 @@ class KadroMeslek(Base):
         ForeignKey("kadrolar.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    meslek_alani: Mapped[str] = mapped_column(
-        String(32), primary_key=True, index=True
-    )
+    meslek_alani: Mapped[str] = mapped_column(String(32), primary_key=True, index=True)
 
     kadro: Mapped[Kadro] = relationship("Kadro", back_populates="meslek_kayitlari")
 

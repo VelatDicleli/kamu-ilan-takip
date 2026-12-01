@@ -6,8 +6,34 @@
 
 ## Genel durum
 
-**Son güncelleme:** 2026-11-30  
-**Aktif çalışma:** Supabase PostgreSQL'e geçiş — bağlantı, tablolar ve offline test koruması tamamlandı; onay bekleniyor
+**Son güncelleme:** 2026-12-01  
+**Aktif çalışma:** Kalıcı ilan kimliği düzeltmesi tamamlandı (aşağıdaki bölüm)
+
+---
+
+## Kalıcı İlan Kimliği — Eski İlan / Kopya Düzeltmesi (2026-12-01)
+
+> Kullanıcı bildirimi: "telegramdan bakınca eski ilanları gösteriyor".
+
+**Kök neden:** SBB detay URL'indeki `kod` parametresi kalıcı kimlik değildi — aynı
+ana sayfa iki kez çekildiğinde kodların hiçbiri eşleşmiyordu (ortak kod = 0).
+Kod idempotency anahtarı sayıldığı için aynı ilan her taramada yeniden ekleniyordu.
+
+| Adım | İçerik | Durum |
+|------|--------|-------|
+| K1 | `scraper/identity.py`: `belge_anahtari = sha256(normalize metin)` | ✅ tamamlandı |
+| K2 | `ilanlar.belge_anahtari` kolonu + UNIQUE; `kod` UNIQUE kaldırıldı | ✅ tamamlandı |
+| K3 | Runner/repository/storage kalıcı anahtara göre idempotent | ✅ tamamlandı |
+| K4 | `scripts/migrate_belge_anahtari.py` + `scripts/dedupe_ilanlar.py` | ✅ tamamlandı |
+| K5 | Mevcut DB onarıldı: 79 → 30-31 satır, 49 kopya silindi | ✅ tamamlandı |
+| K6 | `log_failure` PermissionError artık taramayı durdurmuyor | ✅ tamamlandı |
+| K7 | Telegram `/son`, süresi dolanları web/API gibi kapatıyor | ✅ tamamlandı |
+
+- **Canlı doğrulama:** Tur 1 → 28 kart / **1 yeni** / 27 atlanan / 0 hata;
+  Tur 2 → **0 yeni** / 28 atlanan. (Önce her turda ~26 "yeni" ekleniyordu.)
+- **Ham veri:** 99 dizin → 31 dizin (28 MB → 8.4 MB); tekilleştirme belge anahtarına göre.
+- **Test:** 200 ağsız ✅, ruff temiz.
+- **Yedek:** `backups/pre-migration-*.json` (migration öncesi tam veri).
 
 ---
 

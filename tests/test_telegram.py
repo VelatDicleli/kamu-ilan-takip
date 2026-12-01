@@ -187,7 +187,7 @@ class TestTelegramBotLogic:
 
     def test_son_lists_ilanlar(self, db_session: Session) -> None:
         upsert_ilan_from_extraction(
-            db_session, kod="k1", detay_url="https://x/1", result=_extraction()
+            db_session, kod="k1", belge_anahtari="sha256:test-k1", detay_url="https://x/1", result=_extraction()
         )
         reply = build_reply("/son 2", db_session)
         assert "Örnek Üniversitesi" in reply
@@ -196,7 +196,7 @@ class TestTelegramBotLogic:
 
     def test_meslek_filter(self, db_session: Session) -> None:
         upsert_ilan_from_extraction(
-            db_session, kod="k1", detay_url="https://x/1", result=_extraction()
+            db_session, kod="k1", belge_anahtari="sha256:test-k1", detay_url="https://x/1", result=_extraction()
         )
         ok = build_reply("/meslek yazilim_bilisim", db_session)
         assert "Yazılım / Bilişim" in ok
@@ -212,7 +212,7 @@ class TestTelegramBotLogic:
 
     def test_durum_counts(self, db_session: Session) -> None:
         upsert_ilan_from_extraction(
-            db_session, kod="k1", detay_url="https://x/1", result=_extraction()
+            db_session, kod="k1", belge_anahtari="sha256:test-k1", detay_url="https://x/1", result=_extraction()
         )
         reply = build_reply("/durum", db_session)
         assert "Aktif: 1" in reply
@@ -242,7 +242,7 @@ class TestTelegramBotLogic:
 
     def test_web_link_used_when_base_url_given(self, db_session: Session) -> None:
         upsert_ilan_from_extraction(
-            db_session, kod="k1", detay_url="https://x/1", result=_extraction()
+            db_session, kod="k1", belge_anahtari="sha256:test-k1", detay_url="https://x/1", result=_extraction()
         )
         sent: list[str] = []
         handle_update(
