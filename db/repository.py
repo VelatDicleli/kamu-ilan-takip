@@ -28,6 +28,7 @@ def upsert_ilan_from_extraction(
     card_baslik: str = "",
     kategori: str | None = None,
     yayın_tarihi: date | None = None,
+    kaynak_sira: int | None = None,
     today: date | None = None,
 ) -> Ilan:
     """
@@ -62,6 +63,8 @@ def upsert_ilan_from_extraction(
 
     if yayın_tarihi is not None:
         ilan.yayın_tarihi = yayın_tarihi
+    if kaynak_sira is not None:
+        ilan.kaynak_sira = kaynak_sira
 
     # Çıkarım başarısız → inceleme bekliyor
     if result.needs_review or result.data is None:
@@ -138,6 +141,7 @@ def upsert_pending_ilan(
     card_baslik: str,
     kategori: str | None = None,
     yayın_tarihi: date | None = None,
+    kaynak_sira: int | None = None,
 ) -> Ilan:
     """
     Henüz işlenmemiş (scraper tarafından yeni yakalanan) ilanı 'bekliyor'
@@ -153,6 +157,7 @@ def upsert_pending_ilan(
             baslik=card_baslik,
             kategori=kategori,
             yayın_tarihi=yayın_tarihi,
+            kaynak_sira=kaynak_sira,
             status="bekliyor",
         )
         db.add(ilan)
@@ -190,7 +195,12 @@ def list_ilanlar(
     offset: int = 0,
 ) -> tuple[list[Ilan], int]:
     """
-    Sayfalı ilan listesi — en yeni ilan en üstte (created_at desc).
+    Sayfalı ilan listesi — SBB ana sayfadaki sıraya göre (yeniden eskiye).
+
+    Sıralama `kaynak_sira` (SBB ana sayfadaki sıra) üzerinden yapılır; SBB
+    `yayın_tarihi` vermediği için "en yeni ilan" sinyali budur. Sırası henüz
+    bilinmeyen kayıtlar listenin sonuna düşer.
+
     durum filtresi: bekliyor | islendi | inceleme_bekliyor | kapandi | None (hepsi)
     meslek filtresi: bir kadrosu bu meslek alanına etiketlenmiş ilanlar.
 
@@ -214,7 +224,16 @@ def list_ilanlar(
     count_stmt = select(func.count()).select_from(stmt.subquery())
     total = int(db.scalar(count_stmt) or 0)
 
-    items_stmt = stmt.order_by(Ilan.created_at.desc()).limit(limit).offset(offset)
+    # kaynak_sira NULL olanlar sona; eşitlikte en son eklenen önde.
+    items_stmt = (
+        stmt.order_by(
+            Ilan.kaynak_sira.is_(None),
+            Ilan.kaynak_sira.asc(),
+            Ilan.created_at.desc(),
+        )
+        .limit(limit)
+        .offset(offset)
+    )
     items = list(db.scalars(items_stmt).all())
     return items, total
 

@@ -115,6 +115,9 @@ class IlanCard:
     tarih_str: str  # "30 Kasım - 15 Aralık" gibi ham tarih
     detay_url: str  # Tam detay URL'i
     kategori: IlanKategori  # "a_grubu" | "b_grubu" | "sozlesmeli"
+    # SBB ana sayfadaki sıra (1 = en üstte). Yayın tarihi verilmediği için
+    # "en yeni ilan" sinyali bu sıradır; iki çekimde de aynı kaldığı doğrulandı.
+    sira: int = 0
 
 
 def parse_listing_html(html: str, base_url: str = LISTING_URL) -> list[IlanCard]:
@@ -137,6 +140,7 @@ def parse_listing_html(html: str, base_url: str = LISTING_URL) -> list[IlanCard]
     cards: list[IlanCard] = []
     seen_kods: set[str] = set()
     skipped = 0
+    sira = 0
 
     for a in links:
         href: str = a.get("href", "")
@@ -148,6 +152,7 @@ def parse_listing_html(html: str, base_url: str = LISTING_URL) -> list[IlanCard]
         if kod in seen_kods:
             continue
         seen_kods.add(kod)
+        sira += 1
 
         h5 = a.find("h5")
         if not h5:
@@ -176,6 +181,7 @@ def parse_listing_html(html: str, base_url: str = LISTING_URL) -> list[IlanCard]
                 tarih_str=tarih_str,
                 detay_url=detay_url,
                 kategori=kategori,
+                sira=sira,
             )
         )
 

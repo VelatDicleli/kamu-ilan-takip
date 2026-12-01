@@ -45,6 +45,7 @@ def _var_mi(db, kolon: str) -> bool:  # type: ignore[no-untyped-def]
 
 def _check(db) -> None:  # type: ignore[no-untyped-def]
     print("belge_anahtari kolonu:", "VAR" if _var_mi(db, "belge_anahtari") else "YOK")
+    print("kaynak_sira kolonu   :", "VAR" if _var_mi(db, "kaynak_sira") else "YOK")
     kod_unique = db.scalar(
         text(
             "select count(*) from pg_indexes where tablename='ilanlar' "
@@ -66,12 +67,26 @@ def main(argv: list[str]) -> int:
         action="store_true",
         help="Kolonu NULL dışı + UNIQUE yap (dedupe sonrası)",
     )
+    parser.add_argument(
+        "--kaynak-sira",
+        action="store_true",
+        help="kaynak_sira kolonunu ekle (liste sıralaması)",
+    )
     args = parser.parse_args(argv)
 
     db = SessionLocal()
     try:
         if args.check:
             _check(db)
+            return 0
+
+        if args.kaynak_sira:
+            if not _var_mi(db, "kaynak_sira"):
+                db.execute(text("alter table ilanlar add column kaynak_sira integer"))
+                db.commit()
+                print("kaynak_sira kolonu eklendi.")
+            else:
+                print("kaynak_sira kolonu zaten var.")
             return 0
 
         if args.finalize:

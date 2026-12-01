@@ -51,6 +51,9 @@ class Ilan(Base):
     # "a_grubu" | "b_grubu" | "sozlesmeli"
     kategori: Mapped[str | None] = mapped_column(String(32), index=True, nullable=True)
     yayın_tarihi: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # SBB ana sayfadaki sıra (1 = en üstteki/en yeni ilan). Liste sıralaması
+    # buna göre yapılır; SBB `yayın_tarihi` vermediği için "en yeni" sinyali budur.
+    kaynak_sira: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     toplam_kontenjan: Mapped[int | None] = mapped_column(Integer, nullable=True)
     kontenjan_uyumsuz: Mapped[bool] = mapped_column(

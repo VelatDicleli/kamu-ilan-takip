@@ -5,8 +5,8 @@ Telegram bot döngüsü: uzun yoklama (long polling) ile gelen komutları işler
 
 Komutlar:
     /start, /help        — kullanım bilgisi
-    /son [1-5]           — en son eklenen ilanlar
-    /meslek <alan> [1-5] — meslek alanına göre son ilanlar
+    /son [1-10]          — en son eklenen ilanlar
+    /meslek <alan> [1-10] — meslek alanına göre son ilanlar
     /durum               — durum ve meslek sayımları
 
 `python -m notifier.telegram_bot` ile çalıştırılır.
@@ -40,7 +40,10 @@ from notifier.telegram import (
 
 logger = logging.getLogger(__name__)
 
-MAX_LIST_RESULTS = 5
+# Tek yanıtta listelenebilecek azami ilan. Telegram mesaj sınırı 4096
+# karakter; her ilan ~2-4 satır tuttuğu için 10 güvenli üst sınır.
+# İlan sayısını artırırsan mesaj `notifier.telegram._truncate` ile kesilir.
+MAX_LIST_RESULTS = 10
 
 
 def _allowed_chat_ids() -> set[str]:
@@ -70,8 +73,8 @@ def is_chat_allowed(chat_id: object) -> bool:
 
 HELP_TEXT = (
     "<b>Kamu İlan Takip Botu</b>\n\n"
-    "/son [1-5] — en son eklenen ilanlar\n"
-    "/meslek &lt;alan&gt; [1-5] — mesleğe göre son ilanlar\n"
+    f"/son [1-{MAX_LIST_RESULTS}] — en son eklenen ilanlar\n"
+    f"/meslek &lt;alan&gt; [1-{MAX_LIST_RESULTS}] — mesleğe göre son ilanlar\n"
     "/durum — durum ve meslek sayımları\n"
     "/help — bu mesaj\n\n"
     "Meslek alanları:\n"
@@ -159,7 +162,7 @@ def build_reply(
     if cmd == "meslek":
         if not args or args[0] not in MESLEK_LABELS:
             return (
-                "Kullanım: <code>/meslek &lt;alan&gt; [1-5]</code>\nGeçerli alanlar:\n"
+                f"Kullanım: <code>/meslek &lt;alan&gt; [1-{MAX_LIST_RESULTS}]</code>\nGeçerli alanlar:\n"
                 + "\n".join(f"• <code>{alan}</code>" for alan in MESLEK_LABELS)
             )
         alan = args[0]
