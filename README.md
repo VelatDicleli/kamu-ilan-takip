@@ -58,9 +58,9 @@ Bu proje hiçbir merkezî bot sunmaz.
 | Komut | Ne yapar |
 |---|---|
 | `/son` | En son 3 ilanı gösterir |
-| `/son 5` | En son 5 ilan |
+| `/son 5` | En son 5 ilan (en fazla 10) |
 | `/meslek yazilim_bilisim` | Yazılım alanındaki ilanlar |
-| `/meslek insaat 2` | İnşaat alanından 2 ilan |
+| `/meslek insaat 2` | İnşaat alanından 2 ilan (en fazla 10) |
 | `/durum` | Durum ve meslek sayımları |
 | `/help` | Kullanım rehberi |
 
@@ -103,7 +103,7 @@ Meslek alanları: `yazilim_bilisim`, `insaat`, `isletme_iktisat`, `hukuk`,
 | AI | OpenRouter (OpenAI uyumlu) |
 | Scraper | httpx + BeautifulSoup4 + pdfplumber |
 | Bildirim | Telegram Bot API |
-| Test | pytest — **200 test, ağsız** |
+| Test | pytest — **203 test, ağsız** |
 | Lint | ruff |
 
 ---
@@ -198,7 +198,7 @@ curl "https://<servis>.onrender.com/api/ilanlar?meslek=yazilim_bilisim&limit=5"
 ## 🧪 Testler
 
 ```bash
-pytest -q          # 200 test, tamamı ağsız
+pytest -q          # 203 test, tamamı ağsız
 ruff check .
 ```
 
@@ -256,7 +256,7 @@ kamu-ilan-takip/
 ├── scripts/        # Otomatik tarama, zamanlayıcı kurulumu, temizlik
 ├── templates/      # HTML şablonları
 ├── static/         # CSS ve JS
-├── tests/          # 200 ağsız test
+├── tests/          # 203 ağsız test
 └── fixtures/       # Test verileri (HTML / PDF örnekleri)
 ```
 

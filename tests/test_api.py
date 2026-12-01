@@ -50,7 +50,10 @@ def _make_extraction(
                 "kontenjan": 4,
                 "kpss": {"var": True, "puan_turu": "P3", "asgari_puan": 70.0},
                 "yds": {"var": True, "asgari_puan": 60.0},
-                "bolumler": ["Bilgisayar Mühendisliği", "Elektrik-Elektronik Mühendisliği"],
+                "bolumler": [
+                    "Bilgisayar Mühendisliği",
+                    "Elektrik-Elektronik Mühendisliği",
+                ],
                 "bolum_belirsiz": False,
                 "dayanak_alintisi": "4 Mühendis KPSS P3 70",
                 "guven": "yuksek",
@@ -136,9 +139,7 @@ class TestRepository:
         assert meslek_map["Mühendis"] == ["elektrik_elektronik", "yazilim_bilisim"]
         assert meslek_map["İİBF Mezunu"] == ["isletme_iktisat"]
         assert meslek_map["Hemşire"] == ["saglik"]
-        assert (
-            db_session.scalar(select(func.count()).select_from(KadroMeslek)) == 4
-        )
+        assert db_session.scalar(select(func.count()).select_from(KadroMeslek)) == 4
 
         # Aynı kod ile güncelleme: kadrolar yenilenmeli, çiftlenmemeli
         res2 = _make_extraction(
@@ -170,9 +171,7 @@ class TestRepository:
         assert ilan2.kadrolar[0].meslek_alanlari == ["hukuk"]
 
         # Eski kadro-meslek kayıtları cascade ile temizlenmiş olmalı
-        assert (
-            db_session.scalar(select(func.count()).select_from(KadroMeslek)) == 1
-        )
+        assert db_session.scalar(select(func.count()).select_from(KadroMeslek)) == 1
 
     def test_kontenjan_uyumsuz_inceleme_bekliyor(self, db_session: Session) -> None:
         # toplam_kontenjan=20 ama kadrolar toplamı=11
@@ -282,6 +281,30 @@ class TestApiEndpoints:
         assert body["status"] == "ok"
         assert "last_successful_scrape_at" in body
 
+    def test_liste_kaynak_sirasina_gore_gelir(self, db_session: Session) -> None:
+        from db.repository import list_ilanlar
+
+        today = date.today()
+        # Eklenme sırası ile yayın sırası kasıtlı olarak TERS.
+        for idx, sira in enumerate([3, 1, 2]):
+            upsert_ilan_from_extraction(
+                db_session,
+                kod=f"sira-{idx}",
+                belge_anahtari=f"sha256:test-sira-{idx}",
+                detay_url=f"https://x/s{idx}",
+                result=_make_extraction(
+                    kurum=f"Kurum {idx}",
+                    baslik=f"İlan {idx}",
+                    basvuru_baslangic=today,
+                    basvuru_bitis=today + timedelta(days=5),
+                ),
+                kaynak_sira=sira,
+            )
+
+        rows, _ = list_ilanlar(db_session, limit=10)
+        assert [r.kaynak_sira for r in rows] == [1, 2, 3]
+        assert [r.kurum for r in rows] == ["Kurum 1", "Kurum 2", "Kurum 0"]
+
     def test_listeleme_sayfali_ve_ic_ice_kadrolar(
         self, client: TestClient, db_session: Session
     ) -> None:
@@ -333,9 +356,7 @@ class TestApiEndpoints:
         resp_404 = client.get("/api/ilanlar/999999")
         assert resp_404.status_code == 404
 
-    def test_meslek_filtresi(
-        self, client: TestClient, db_session: Session
-    ) -> None:
+    def test_meslek_filtresi(self, client: TestClient, db_session: Session) -> None:
         self._seed(db_session)
 
         # Mühendis kadrosu yazilim_bilisim + elektrik_elektronik etiketli
@@ -363,9 +384,7 @@ class TestApiEndpoints:
         resp = client.get("/api/ilanlar", params={"meslek": "uzay_bilimi"})
         assert resp.status_code == 422
 
-    def test_meslek_sayimlari(
-        self, client: TestClient, db_session: Session
-    ) -> None:
+    def test_meslek_sayimlari(self, client: TestClient, db_session: Session) -> None:
         self._seed(db_session)
         resp = client.get("/api/meslekler")
         assert resp.status_code == 200

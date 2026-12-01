@@ -116,9 +116,7 @@ class TestTelegramSender:
 
     def test_429_retry_after_honored(self) -> None:
         cfg = TelegramConfig(bot_token="123:abc", chat_id="42", max_retries=2)
-        throttled = _response(
-            429, {"ok": False, "parameters": {"retry_after": 3}}
-        )
+        throttled = _response(429, {"ok": False, "parameters": {"retry_after": 3}})
         with (
             patch(
                 "notifier.telegram.httpx.post",
@@ -187,16 +185,56 @@ class TestTelegramBotLogic:
 
     def test_son_lists_ilanlar(self, db_session: Session) -> None:
         upsert_ilan_from_extraction(
-            db_session, kod="k1", belge_anahtari="sha256:test-k1", detay_url="https://x/1", result=_extraction()
+            db_session,
+            kod="k1",
+            belge_anahtari="sha256:test-k1",
+            detay_url="https://x/1",
+            result=_extraction(),
         )
         reply = build_reply("/son 2", db_session)
         assert "Örnek Üniversitesi" in reply
         assert "Yazılım Mühendisi" in reply
         assert "https://x/1" in reply
 
+    def test_son_istenen_sayida_ilan_getirir(self, db_session: Session) -> None:
+        """`/son N` istenen sayıyı döndürmeli (5 ile kırpılmamalı)."""
+        for i in range(8):
+            upsert_ilan_from_extraction(
+                db_session,
+                kod=f"son-{i}",
+                belge_anahtari=f"sha256:test-son-{i}",
+                detay_url=f"https://x/{i}",
+                result=_extraction(kurum=f"Kurum {i}"),
+                kaynak_sira=i + 1,
+            )
+        assert build_reply("/son 7", db_session).count("• <b>") == 7
+
+    def test_son_hafta_sinirina_degil_azami_sinira_takar(
+        self, db_session: Session
+    ) -> None:
+        """Azami sınır aşılırsa mesaj kesilmesin diye MAX_LIST_RESULTS'a iner."""
+        from notifier.telegram_bot import MAX_LIST_RESULTS
+
+        for i in range(MAX_LIST_RESULTS + 4):
+            upsert_ilan_from_extraction(
+                db_session,
+                kod=f"max-{i}",
+                belge_anahtari=f"sha256:test-max-{i}",
+                detay_url=f"https://x/m{i}",
+                result=_extraction(kurum=f"Kurum {i}"),
+                kaynak_sira=i + 1,
+            )
+        reply = build_reply("/son 99", db_session)
+        assert reply.count("• <b>") == MAX_LIST_RESULTS
+        assert len(reply) < 4096
+
     def test_meslek_filter(self, db_session: Session) -> None:
         upsert_ilan_from_extraction(
-            db_session, kod="k1", belge_anahtari="sha256:test-k1", detay_url="https://x/1", result=_extraction()
+            db_session,
+            kod="k1",
+            belge_anahtari="sha256:test-k1",
+            detay_url="https://x/1",
+            result=_extraction(),
         )
         ok = build_reply("/meslek yazilim_bilisim", db_session)
         assert "Yazılım / Bilişim" in ok
@@ -212,7 +250,11 @@ class TestTelegramBotLogic:
 
     def test_durum_counts(self, db_session: Session) -> None:
         upsert_ilan_from_extraction(
-            db_session, kod="k1", belge_anahtari="sha256:test-k1", detay_url="https://x/1", result=_extraction()
+            db_session,
+            kod="k1",
+            belge_anahtari="sha256:test-k1",
+            detay_url="https://x/1",
+            result=_extraction(),
         )
         reply = build_reply("/durum", db_session)
         assert "Aktif: 1" in reply
@@ -236,13 +278,15 @@ class TestTelegramBotLogic:
 
     def test_handle_update_ignores_non_message(self, db_session: Session) -> None:
         assert handle_update({"update_id": 2}, db_session) is False
-        assert (
-            handle_update({"message": {"chat": {"id": 1}}}, db_session) is False
-        )
+        assert handle_update({"message": {"chat": {"id": 1}}}, db_session) is False
 
     def test_web_link_used_when_base_url_given(self, db_session: Session) -> None:
         upsert_ilan_from_extraction(
-            db_session, kod="k1", belge_anahtari="sha256:test-k1", detay_url="https://x/1", result=_extraction()
+            db_session,
+            kod="k1",
+            belge_anahtari="sha256:test-k1",
+            detay_url="https://x/1",
+            result=_extraction(),
         )
         sent: list[str] = []
         handle_update(

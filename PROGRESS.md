@@ -37,6 +37,32 @@ Kod idempotency anahtarı sayıldığı için aynı ilan her taramada yeniden ek
 
 ---
 
+## Liste Sırası ve `/son` Limiti (2026-12-01)
+
+> Kullanıcı bildirimi: "son 15 yazdım sadece 5 ilan geliyor, en güncelleri gelmiyor".
+
+İki ayrı hata:
+
+1. **Limit 5'e sabitlenmişti** — `MAX_LIST_RESULTS = 5`; `/son 15` yazılsa da kırpılıyordu.
+2. **Yanlış sıralama** — `created_at DESC` (ilanın DB'ye eklenme anı) kullanılıyordu.
+   SBB `yayın_tarihi` vermediği için "en yeni" sinyali sitedeki feed sırasıdır.
+   Bandırma feed'de 3., Sağlık 4. sıradaydı; listede 17. ve 5. görünüyordu.
+
+| Adım | İçerik | Durum |
+|------|--------|-------|
+| L1 | `IlanCard.sira` — kartın ana sayfadaki sırası | ✅ tamamlandı |
+| L2 | `ilanlar.kaynak_sira` kolonu + migration bayrağı | ✅ tamamlandı |
+| L3 | `list_ilanlar` sıralaması: `kaynak_sira` ASC (NULL sona) | ✅ tamamlandı |
+| L4 | Her turda mevcut kayıtların sırasını tazeleyen `_refresh_kaynak_sira` | ✅ tamamlandı |
+| L5 | `MAX_LIST_RESULTS` 5 → 10; yardım metinleri güncellendi | ✅ tamamlandı |
+
+- **Doğrulama:** Feed sırası iki çekimde de aynı. Liste artık MEB, Gelir İdaresi,
+  Bandırma, Sağlık, HSK… sırasında; `/son 10` 10 ilan döndürüyor (3744 karakter < 4096).
+- **Not:** Feed'de artık olmayan 3 ilanın sırası NULL; listenin sonunda kalıyor.
+- **Test:** 203 ağsız ✅, ruff temiz.
+
+---
+
 ## Supabase Veritabanı Geçişi (2026-11-30)
 
 | Adım | İçerik | Durum |

@@ -73,6 +73,24 @@ def _existing_belge_anahtarlari(db: Session) -> set[str]:
     return set(db.scalars(select(Ilan.belge_anahtari)).all())
 
 
+def _refresh_kaynak_sira(db: Session, anahtar: str, sira: int) -> None:
+    """Zaten kayıtlı ilanın SBB ana sayfadaki sırasını günceller."""
+    from sqlalchemy import or_, update
+
+    if sira <= 0:
+        return
+    # Dikkat: `kaynak_sira != sira` NULL satırlarda NULL döner; IS NULL ayrıca sorulmalı.
+    db.execute(
+        update(Ilan)
+        .where(
+            Ilan.belge_anahtari == anahtar,
+            or_(Ilan.kaynak_sira.is_(None), Ilan.kaynak_sira != sira),
+        )
+        .values(kaynak_sira=sira)
+    )
+    db.commit()
+
+
 def run_scan_once(
     *,
     db: Session | None = None,
@@ -125,6 +143,9 @@ def run_scan_once(
 
                     if anahtar in existing:
                         result.atlanan += 1
+                        # Sıra her turda değişebilir; mevcut kaydın sırasını
+                        # tazele ki liste gerçek yayın sırasını yansıtsın.
+                        _refresh_kaynak_sira(session, anahtar, card.sira)
                         continue
 
                     save_raw_ilan(raw, raw_data_dir)
@@ -155,6 +176,7 @@ def run_scan_once(
                         card_kurum=card.kurum,
                         card_baslik=card.baslik,
                         kategori=card.kategori,
+                        kaynak_sira=card.sira,
                     )
                     existing.add(anahtar)
                     result.yeni_ilanlar.append(ilan)
