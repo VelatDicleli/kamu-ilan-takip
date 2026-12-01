@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from sqlalchemy.orm import Session
@@ -31,6 +31,7 @@ from db.session import SessionLocal
 from extractor.budget import DailyBudgetTracker
 from extractor.client import OpenRouterClient
 from extractor.pipeline import extract_ilan
+from extractor.rules import parse_date_range
 from notifier.error_log import log_failure
 from notifier.telegram import notify_new_ilanlar
 from scraper.client import build_client, fetch_with_retry
@@ -51,6 +52,8 @@ class ScanResult:
     total_cards: int = 0
     yeni_ilanlar: list[Ilan] = field(default_factory=list)
     atlanan: int = 0
+    # Son başvuru tarihi geçmiş — hiç işlenmedi (indirilmedi, özetlenmedi).
+    suresi_gecti: int = 0
     hatalar: int = 0
     bütçe_doldu: bool = False
 
@@ -73,21 +76,43 @@ def _existing_belge_anahtarlari(db: Session) -> set[str]:
     return set(db.scalars(select(Ilan.belge_anahtari)).all())
 
 
-def _refresh_kaynak_sira(db: Session, anahtar: str, sira: int) -> None:
-    """Zaten kayıtlı ilanın SBB ana sayfadaki sırasını günceller."""
+def _refresh_kaynak_sira(
+    db: Session,
+    anahtar: str,
+    sira: int,
+    yayin_tarihi: date | None = None,
+) -> None:
+    """Zaten kayıtlı ilanın ana sayfa sırasını (ve varsa yayın tarihini) tazeler.
+
+    Koşul yalnızca "sıra değişti mi" olsaydı, sırası zaten doğru olan ama
+    yayın tarihi boş kayıtlar hiç güncellenmezdi. Bu yüzden alanlar ayrı
+    ayrı ele alınır.
+    """
     from sqlalchemy import or_, update
 
-    if sira <= 0:
+    if sira <= 0 and yayin_tarihi is None:
         return
-    # Dikkat: `kaynak_sira != sira` NULL satırlarda NULL döner; IS NULL ayrıca sorulmalı.
-    db.execute(
-        update(Ilan)
-        .where(
-            Ilan.belge_anahtari == anahtar,
-            or_(Ilan.kaynak_sira.is_(None), Ilan.kaynak_sira != sira),
+
+    # Her alan kendi eksiklik koşuluyla güncellenir.
+    if sira > 0:
+        # Dikkat: `kaynak_sira != sira` NULL satırlarda NULL döner; IS NULL ayrıca sorulmalı.
+        db.execute(
+            update(Ilan)
+            .where(
+                Ilan.belge_anahtari == anahtar,
+                or_(Ilan.kaynak_sira.is_(None), Ilan.kaynak_sira != sira),
+            )
+            .values(kaynak_sira=sira)
         )
-        .values(kaynak_sira=sira)
-    )
+    if yayin_tarihi is not None:
+        db.execute(
+            update(Ilan)
+            .where(
+                Ilan.belge_anahtari == anahtar,
+                Ilan.yayın_tarihi.is_(None),
+            )
+            .values(yayın_tarihi=yayin_tarihi)
+        )
     db.commit()
 
 
@@ -116,6 +141,8 @@ def run_scan_once(
     session = db or SessionLocal()
     result = ScanResult()
     started_at = datetime.now(UTC)
+    bugun = date.today()
+    bu_yil = bugun.year
 
     tracker = budget_tracker or DailyBudgetTracker()
 
@@ -145,7 +172,24 @@ def run_scan_once(
                         result.atlanan += 1
                         # Sıra her turda değişebilir; mevcut kaydın sırasını
                         # tazele ki liste gerçek yayın sırasını yansıtsın.
-                        _refresh_kaynak_sira(session, anahtar, card.sira)
+                        _refresh_kaynak_sira(
+                            session, anahtar, card.sira, card.yayin_tarihi
+                        )
+                        continue
+
+                    # Son başvuru tarihi geçmiş ilanı hiç indirme/özetleme:
+                    # yeni sayılmaz, API bütçesi harcanmaz.
+                    _, basvuru_bitis = parse_date_range(
+                        card.tarih_str, reference_year=bu_yil
+                    )
+                    if basvuru_bitis is not None and basvuru_bitis < bugun:
+                        result.suresi_gecti += 1
+                        logger.debug(
+                            "Süresi geçmiş ilan atlandı: %s — %s (%s)",
+                            card.kurum[:30],
+                            card.baslik[:40],
+                            basvuru_bitis,
+                        )
                         continue
 
                     save_raw_ilan(raw, raw_data_dir)
@@ -177,6 +221,7 @@ def run_scan_once(
                         card_baslik=card.baslik,
                         kategori=card.kategori,
                         kaynak_sira=card.sira,
+                        yayın_tarihi=card.yayin_tarihi,
                     )
                     existing.add(anahtar)
                     result.yeni_ilanlar.append(ilan)
@@ -224,10 +269,11 @@ def run_scan_once(
             session.close()
 
     logger.info(
-        "Tarama tamamlandı: %d kart, %d yeni, %d atlanan, %d hata",
+        "Tarama tamamlandı: %d kart, %d yeni, %d atlanan, %d süresi geçmiş, %d hata",
         result.total_cards,
         result.new_count,
         result.atlanan,
+        result.suresi_gecti,
         result.hatalar,
     )
     return result
